@@ -79,7 +79,7 @@ func GetKimiModels() []*ModelInfo {
 
 // GetAntigravityModels returns the standard Antigravity model definitions.
 func GetAntigravityModels() []*ModelInfo {
-	return cloneModelInfos(getModels().Antigravity)
+	return WithAntigravityBuiltins(cloneModelInfos(getModels().Antigravity))
 }
 
 // AntigravityWebSearchModelFor returns the Antigravity model that should run a
@@ -123,6 +123,39 @@ func WithCodexBuiltins(models []*ModelInfo) []*ModelInfo {
 // not depend on remote models.json updates.
 func WithXAIBuiltins(models []*ModelInfo) []*ModelInfo {
 	return upsertModelInfos(models, xaiBuiltinImageModelInfo(), xaiBuiltinImageQualityModelInfo(), xaiBuiltinImage20ModelInfo(), xaiBuiltinVideoModelInfo(), xaiBuiltinVideo15ModelInfo(), xaiBuiltinVideo15PreviewModelInfo())
+}
+
+// WithAntigravityBuiltins injects Gemini 3.7 Flash logical and compatibility
+// model IDs independently of remote models.json refreshes. All entries resolve
+// to the tiered Antigravity runtime in the executor.
+func WithAntigravityBuiltins(models []*ModelInfo) []*ModelInfo {
+	return upsertModelInfos(models,
+		antigravityGemini37ModelInfo("gemini-3.7-flash", "Gemini 3.7 Flash"),
+		antigravityGemini37ModelInfo("gemini-3.7-flash-tiered", "Gemini 3.7 Flash (Tiered)"),
+		antigravityGemini37ModelInfo("gemini-3.7-flash-low", "Gemini 3.7 Flash (Low compatibility alias)"),
+		antigravityGemini37ModelInfo("gemini-3.7-flash-medium", "Gemini 3.7 Flash (Medium compatibility alias)"),
+		antigravityGemini37ModelInfo("gemini-3.7-flash-high", "Gemini 3.7 Flash (High compatibility alias)"),
+	)
+}
+
+func antigravityGemini37ModelInfo(id, displayName string) *ModelInfo {
+	return &ModelInfo{
+		ID:                  id,
+		Object:              "model",
+		OwnedBy:             "antigravity",
+		Type:                "antigravity",
+		DisplayName:         displayName,
+		Name:                id,
+		Description:         displayName,
+		ContextLength:       1048576,
+		MaxCompletionTokens: 65536,
+		Thinking: &ThinkingSupport{
+			DynamicAllowed: true,
+			Levels:         []string{"low", "medium", "high"},
+		},
+		SupportedInputModalities:  []string{"text", "image", "audio", "video"},
+		SupportedOutputModalities: []string{"text"},
+	}
 }
 
 func normalizeAntigravityCapabilityModelID(modelID string) string {

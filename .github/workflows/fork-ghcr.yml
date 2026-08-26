@@ -1,0 +1,63 @@
+name: fork-ghcr
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/gemini-3-7-tiered-runtime
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test-and-build-amd64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check formatting
+        shell: bash
+        run: |
+          files=$(gofmt -l internal/registry internal/runtime/executor)
+          if [ -n "$files" ]; then
+            printf 'The following files need gofmt:\n%s\n' "$files"
+            exit 1
+          fi
+
+      - name: Test affected packages
+        run: go test ./internal/registry ./internal/runtime/executor/helps ./internal/runtime/executor
+
+      - name: Verify server build
+        run: go build -o /tmp/cli-proxy-api ./cmd/server
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push amd64 image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            VERSION=gemini37-tiered
+            COMMIT=${{ github.sha }}
+            BUILD_DATE=${{ github.event.repository.updated_at }}
+          tags: |
+            ghcr.io/rcell233/cliproxyapi:gemini37-tiered
+            ghcr.io/rcell233/cliproxyapi:${{ github.sha }}
