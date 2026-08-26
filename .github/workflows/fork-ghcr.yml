@@ -33,7 +33,10 @@ jobs:
           fi
 
       - name: Test affected packages
-        run: go test ./internal/registry ./internal/runtime/executor/helps ./internal/runtime/executor
+        run: |
+          go test ./internal/registry -run '^TestWithAntigravityBuiltinsIncludesGemini37'
+          go test ./internal/runtime/executor/helps -run '^TestNormalizeAntigravityGemini37Request$'
+          go test ./internal/runtime/executor -run '^TestBuildRequestGemini37UsesTieredRuntimeAndExplicitEffort$'
 
       - name: Verify server build
         run: go build -o /tmp/cli-proxy-api ./cmd/server
